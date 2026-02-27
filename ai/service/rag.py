@@ -151,11 +151,15 @@ class RAGService:
         # Pas de questions pour éviter confusion!
         context = "\n\n---\n\n".join(answer_only_texts)
         
-        # Sélectionner la réponse la plus pertinente (premier résultat)
+        # Générer une réponse contextuelle avec OpenAI (chatgpt_brain) uniquement à partir des documents pertinents
         if answer_only_texts:
-            most_relevant = answer_only_texts[0]
-            logger.info("[RAG] Réponse issue de la base locale FAISS.")
-            return most_relevant.strip(), context
+            from .chatgpt_brain import generate_intelligent_response
+            # On prépare les rag_results au format attendu (liste de dicts avec clé 'reponse')
+            rag_results = [{"reponse": txt} for txt in answer_only_texts]
+            # On appelle OpenAI avec la question et les résultats du RAG
+            openai_result = generate_intelligent_response(query, rag_results)
+            logger.info("[RAG] Réponse générée par OpenAI à partir du contexte RAG.")
+            return openai_result["reponse"], context
         
         logger.warning("[RAG] Fallback : Aucun texte pertinent trouvé après re-ranking.")
         return "Aucune information pertinente trouvée.", ""
