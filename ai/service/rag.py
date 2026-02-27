@@ -66,6 +66,7 @@ class RAGService:
         results, scores = self.vector_store.search(query_vector, k=search_k, return_scores=True)
 
         if not results:
+            logger.warning("[RAG] Fallback : Aucun résultat trouvé dans la base locale FAISS.")
             return "Je n'ai pas trouvé d'information sur ce sujet. Pourriez-vous reformuler votre question ?", ""
         
         # Convertir distance L2 en score de similarité (0-1)
@@ -78,7 +79,7 @@ class RAGService:
         logger.info(f"📊 Meilleure similarité: {best_similarity:.3f} (seuil: {min_confidence})")
         
         if best_similarity < min_confidence:
-            logger.warning(f"❌ Similarité trop faible ({best_similarity:.3f} < {min_confidence})")
+            logger.warning(f"[RAG] Fallback : Similarité trop faible ({best_similarity:.3f} < {min_confidence})")
             return "Je ne suis pas sûr de comprendre votre question. Pourriez-vous la reformuler ou choisir un sujet parmi les catégories disponibles ?", ""
 
         # Filtrer par langue ET catégorie si spécifiées, en gardant les scores
@@ -153,8 +154,10 @@ class RAGService:
         # Sélectionner la réponse la plus pertinente (premier résultat)
         if answer_only_texts:
             most_relevant = answer_only_texts[0]
+            logger.info("[RAG] Réponse issue de la base locale FAISS.")
             return most_relevant.strip(), context
         
+        logger.warning("[RAG] Fallback : Aucun texte pertinent trouvé après re-ranking.")
         return "Aucune information pertinente trouvée.", ""
 
     # =========================
